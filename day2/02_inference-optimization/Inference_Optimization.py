@@ -1004,7 +1004,7 @@ CONFIG = {
     "risk_rule_in_code": True,
 
     # Lever 5 — portfolio concurrency (0 = sequential; warm-first is automatic)
-    "parallel_workers": 0,
+    "parallel_workers": 4,
 }
 
 
