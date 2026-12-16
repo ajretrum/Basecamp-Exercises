@@ -70,7 +70,9 @@ class Settings:
             value = (os.environ.get(name) or file.get(name) or "").strip()
             return "" if value.startswith("paste-") else value  # the .env.example placeholder
 
-        self.api_key = setting("ANTHROPIC_API_KEY")
+        # BASECAMP_API_KEY: for Claude Code cloud sessions, which don't pass an environment's
+        # ANTHROPIC_API_KEY variable through to the shell.
+        self.api_key = setting("ANTHROPIC_API_KEY") or setting("BASECAMP_API_KEY")
         self.bedrock_token = setting("AWS_BEARER_TOKEN_BEDROCK")
         self.region = setting("AWS_REGION")
         self.base_url = setting("ANTHROPIC_BASE_URL")  # company gateway / proxy, if any
