@@ -988,16 +988,20 @@ CONFIG = {
     # Lever 2 — routing. Try: triage_routing=True, routine_model=MODEL_HAIKU,
     #                         complex_model=MODEL_SONNET
     "triage_routing": False,
-    "routine_model": MODEL_OPUS,
-    "complex_model": MODEL_OPUS,
+    "routine_model": MODEL_HAIKU,
+    "complex_model": MODEL_HAIKU,
 
     # Lever 1 — cache the playbook prefix
-    "cache_playbook": False,
+    "cache_playbook": True,
 
     # Lever 3 + the round-trip collapse — one schema pass instead of briefing → essay → JSON
-    "structured_single_pass": False,
-    "max_tokens": 8000,           # right-size once output is disciplined (~1000)
+    "structured_single_pass": True,
+    "max_tokens": 1000,           # right-size once output is disciplined (~1000)
     "effort": None,               # "low" | "medium" | "high" — Sonnet/Opus only
+
+    # Off-script — the model extracts the two red flags; code applies the playbook's
+    # risk_tier rule to them (Haiku reads the flags right but slips combining them)
+    "risk_rule_in_code": True,
 
     # Lever 5 — portfolio concurrency (0 = sequential; warm-first is automatic)
     "parallel_workers": 0,
@@ -1031,6 +1035,11 @@ def clausescan_v1(contract: dict) -> dict:
         )
         calls.append((model, resp.usage))
         fields = extract_json(text_of(resp))
+        if fields and CONFIG.get("risk_rule_in_code"):
+            # Playbook rule: HIGH = both red flags, MEDIUM = exactly one, LOW = neither
+            red_flags = (int(bool(fields.get("change_of_control")))
+                         + int(fields.get("liability_cap_usd") is None))
+            fields["risk_tier"] = ["LOW", "MEDIUM", "HIGH"][red_flags]
     else:
         # v0's two-pass flow, verbatim
         r1 = client.messages.create(
@@ -1077,6 +1086,8 @@ def run_scorecard(pipeline, label="clausescan_v1", contracts=CONTRACTS, gold=GOL
         levers.append("schema-1pass")
     if CONFIG.get("effort"):
         levers.append(f"effort-{CONFIG['effort']}")
+    if CONFIG.get("risk_rule_in_code"):
+        levers.append("risk-rule")
     if CONFIG.get("parallel_workers"):
         levers.append(f"parallel-x{CONFIG['parallel_workers']}")
     gate = "" if report["accuracy"] >= 0.90 else "  ⛔ accuracy gate failed — score zeroed"
